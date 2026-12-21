@@ -25,7 +25,7 @@ function refreshCollection() {
   [...new Set(values.filter(Boolean))].sort().forEach(value=>{const option=element('option',value);option.value=value;select.append(option);});
   select.value = values.includes(selected) ? selected : '';
  }
- renderAnimals();renderTaxonomy();renderJournal(state.journal);
+ renderAnimals();renderTaxonomy();
 }
 function editorMessage(message) { $('#editor-message').textContent = message; }
 function fillEditor() {
