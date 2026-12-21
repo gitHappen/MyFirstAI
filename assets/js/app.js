@@ -29,5 +29,33 @@ function renderAnimals() {
 }
 function empty(container, title, description) { const box=element('div',null,'empty-state');box.append(element('span','—','number'),element('h3',title),element('p',description));container.append(box); }
 async function load(name){const response=await fetch(`data/${name}.json`);if(!response.ok)throw new Error(`Could not load ${name}`);const data=await response.json();if(!Array.isArray(data))throw new Error(`Expected a collection for ${name}`);return data;}
-async function init(){try{const animals=await load('animals');state.animals=animals;for(const [selector,values] of [['#group',animals.map(a=>a.taxonomicGroup)],['#habitat',animals.flatMap(a=>list(a.habitats))]]) [...new Set(values)].sort().forEach(value=>{const option=element('option',value);option.value=value;$(selector).append(option);});renderAnimals();state.ready=true;window.dispatchEvent(new Event('collection-ready'));}catch(error){$('#load-error').hidden=false;$('#load-error').textContent='The collection could not load. Please reload, or check the JSON files and serve this site over HTTP. No records have been replaced with sample observations.';console.error(error);}}
+const ranks = ['kingdom', 'phylum', 'class', 'order', 'family', 'genus', 'species'];
+function renderTaxonomy() {
+ const root = $('#taxonomy-tree'); root.replaceChildren();
+ function branch(parent, animals, level) {
+  if (level === ranks.length) { animals.forEach(animal => { const button = element('button', animal.commonName, 'tree-animal'); button.type = 'button'; button.addEventListener('click', () => showProfile(animal)); parent.append(button); }); return; }
+  const rank = ranks[level]; const groups = new Map();
+  animals.forEach(animal => { const name = animal.taxonomy?.[rank]?.trim() || 'Unclassified'; if (!groups.has(name)) groups.set(name, []); groups.get(name).push(animal); });
+  [...groups].sort(([a],[b]) => a.localeCompare(b)).forEach(([name, members]) => {
+   const details = element('details'); details.open = level === 0;
+   const summary = element('summary', `${rank[0].toUpperCase() + rank.slice(1)} · ${name} (${members.length})`); details.append(summary);
+   const children = element('div', null, 'tree-children'); branch(children, members, level + 1); details.append(children); parent.append(details);
+  });
+ }
+ branch(root, state.animals, 0);
+ const empty = !root.childElementCount;
+ if (empty) root.textContent = 'No animals to classify yet.';
+ $('#expand-tree').disabled = empty;
+ $('#collapse-tree').disabled = empty;
+}
+
+function setTreeOpen(open) {
+ $('#taxonomy-tree').querySelectorAll('details').forEach(detail => {
+  detail.open = open;
+ });
+}
+$('#expand-tree').addEventListener('click', () => setTreeOpen(true));
+$('#collapse-tree').addEventListener('click', () => setTreeOpen(false));
+
+async function init(){try{const animals=await load('animals');state.animals=animals;for(const [selector,values] of [['#group',animals.map(a=>a.taxonomicGroup)],['#habitat',animals.flatMap(a=>list(a.habitats))]]) [...new Set(values)].sort().forEach(value=>{const option=element('option',value);option.value=value;$(selector).append(option);});renderAnimals();renderTaxonomy();state.ready=true;window.dispatchEvent(new Event('collection-ready'));}catch(error){$('#taxonomy-tree').textContent='The animal collection could not load. Reload to try again.';$('#load-error').hidden=false;$('#load-error').textContent='The collection could not load. Please reload, or check the JSON files and serve this site over HTTP. No records have been replaced with sample observations.';console.error(error);}}
 $('#search').addEventListener('input',renderAnimals);$('#group').addEventListener('change',renderAnimals);$('#habitat').addEventListener('change',renderAnimals);$('#close-profile').addEventListener('click',()=>$('#profile').close());$('#profile').addEventListener('click',event=>{if(event.target===$('#profile')){const r=event.target.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)event.target.close();}});init();

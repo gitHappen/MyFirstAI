@@ -1,24 +1,9 @@
 'use strict';
-const ranks = ['kingdom', 'phylum', 'class', 'order', 'family', 'genus', 'species'];
 const draftKey = 'hidden-world-animals-v1';
 let editorReady = false;
 let editingPhoto = null;
 let photoBusy = false;
 let photoTask = 0;
-function renderTaxonomy() {
- const root = $('#taxonomy-tree'); root.replaceChildren();
- function branch(parent, animals, level) {
-  if (level === ranks.length) { animals.forEach(animal => { const button = element('button', animal.commonName, 'tree-animal'); button.type = 'button'; button.addEventListener('click', () => showProfile(animal)); parent.append(button); }); return; }
-  const rank = ranks[level]; const groups = new Map();
-  animals.forEach(animal => { const name = animal.taxonomy?.[rank]?.trim() || 'Unclassified'; if (!groups.has(name)) groups.set(name, []); groups.get(name).push(animal); });
-  [...groups].sort(([a],[b]) => a.localeCompare(b)).forEach(([name, members]) => {
-   const details = element('details'); details.open = level === 0;
-   const summary = element('summary', `${rank[0].toUpperCase() + rank.slice(1)} · ${name} (${members.length})`); details.append(summary);
-   const children = element('div', null, 'tree-children'); branch(children, members, level + 1); details.append(children); parent.append(details);
-  });
- }
- branch(root, state.animals, 0);
-}
 function refreshCollection() {
  for (const [selector, values, label] of [['#group', state.animals.map(a=>a.taxonomicGroup), 'All groups'], ['#habitat', state.animals.flatMap(a=>list(a.habitats)), 'All habitats']]) {
   const select = $(selector), selected = select.value; select.replaceChildren(); const first = element('option', label); first.value = ''; select.append(first);
@@ -80,11 +65,9 @@ function buildEditor() {
  });
  updateRecordOptions(state.animals[0]?.id);fillEditor();form.dataset.record=select.value;
 }
-function initializeEditor(){if(editorReady)return;editorReady=true;renderTaxonomy();buildEditor();const notice=element('div',null,'collection-note');notice.id='draft-notice';notice.hidden=true;notice.append(element('span','You are previewing a private browser draft. Other visitors still see published files. '));const clear=element('button','Return to published collection');clear.type='button';clear.addEventListener('click',()=>{if(confirm('Discard this browser draft? Download a backup first if you want to keep it.')){try{localStorage.removeItem(draftKey);location.reload();}catch{editorMessage('Browser storage could not be cleared.');}}});notice.append(clear);$('#explorer').prepend(notice);
+function initializeEditor(){if(editorReady)return;editorReady=true;buildEditor();const notice=element('div',null,'collection-note');notice.id='draft-notice';notice.hidden=true;notice.append(element('span','You are previewing a private browser draft. Other visitors still see published files. '));const clear=element('button','Return to published collection');clear.type='button';clear.addEventListener('click',()=>{if(confirm('Discard this browser draft? Download a backup first if you want to keep it.')){try{localStorage.removeItem(draftKey);location.reload();}catch{editorMessage('Browser storage could not be cleared.');}}});notice.append(clear);$('#explorer').prepend(notice);
  try{const raw=localStorage.getItem(draftKey);if(raw){const draft=JSON.parse(raw);if(!Array.isArray(draft)||!draft.length||draft.some(a=>!a.id||!a.commonName||!a.taxonomicGroup)||new Set(draft.map(a=>a.id)).size!==draft.length)throw Error('Invalid draft');state.animals=draft;refreshCollection();updateRecordOptions(draft[0].id);fillEditor();notice.hidden=false;}}catch{editorMessage('A saved draft could not be read. Published records are displayed.');}
 }
 window.addEventListener('collection-ready',initializeEditor);
 if(state.ready)initializeEditor();
 $('#open-editor').addEventListener('click',event=>{event.preventDefault();if(editorReady)$('#editor-dialog').showModal();else alert('The collection must finish loading before editing.');});
-$('#expand-tree').addEventListener('click',()=>$('#taxonomy-tree').querySelectorAll('details').forEach(d=>d.open=true));
-$('#collapse-tree').addEventListener('click',()=>$('#taxonomy-tree').querySelectorAll('details').forEach(d=>d.open=false));
