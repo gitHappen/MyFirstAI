@@ -14,7 +14,6 @@ function showProfile(animal) {
  lines(content, 'Habitat', animal.habitats); lines(content, 'Observed · physical traits', animal.observedTraits); lines(content, 'Observed · behavior', animal.observedBehaviors);
  lines(content, 'Questions to investigate', animal.researchQuestions);
  if (animal.diet?.summary) paragraph(content, `Diet · ${animal.diet.evidence || 'unknown'}`, animal.diet.summary);
- lines(content, 'Adaptations', animal.adaptations); lines(content, 'Ecological roles', animal.ecologicalRole);
  content.append(element('h3', 'Researched · sources')); if (!list(animal.sources).length) content.append(element('p', 'No external research sources added yet.'));
  list(animal.sources).forEach(source => { const row = element('p'); const href = safeLink(source.url); if (href) { const link = element('a', source.title || href, 'text-link'); link.href = href; link.rel = 'noopener noreferrer'; row.append(link); } else row.textContent = source.title || String(source); content.append(row); });
  $('#profile').showModal();
